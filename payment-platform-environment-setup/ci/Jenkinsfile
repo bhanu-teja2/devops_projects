@@ -1,0 +1,46 @@
+pipeline {
+  agent any
+
+  environment {
+    IMAGE_NAME = 'ghcr.io/example/payment-api'
+    K8S_NAMESPACE = 'payment-platform-dev'
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Build Image') {
+      steps {
+        sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
+      }
+    }
+
+    stage('Static Validation') {
+      steps {
+        sh 'kubectl kustomize payment-platform-environment-setup/k8s/overlays/dev >/tmp/payment-platform-rendered.yaml'
+      }
+    }
+
+    stage('Publish Image') {
+      steps {
+        sh 'docker push ${IMAGE_NAME}:${BUILD_NUMBER}'
+      }
+    }
+
+    stage('Deploy') {
+      steps {
+        sh 'kubectl apply -k payment-platform-environment-setup/k8s/overlays/dev'
+      }
+    }
+
+    stage('Post Deploy Checks') {
+      steps {
+        sh './payment-platform-environment-setup/scripts/post_deploy_checks.sh ${K8S_NAMESPACE} payment-api'
+      }
+    }
+  }
+}

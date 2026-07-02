@@ -1,0 +1,13 @@
+environment: dev
+paymentPlatform:
+  currency: EUR
+  settlementCutoffTime: "17:00"
+  audit:
+    enabled: true
+    retentionDays: 30
+  downstream:
+    timeoutMs: 5000
+    retryAttempts: 3
+    endpoints:
+      coreBanking: https://core-banking.dev.example.com
+      sanctions: https://sanctions.dev.example.com

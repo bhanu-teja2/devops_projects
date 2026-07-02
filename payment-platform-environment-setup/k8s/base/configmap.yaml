@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-api-config
+  namespace: payment-platform-dev
+data:
+  APP_ENV: dev
+  LOG_LEVEL: info
+  PAYMENT_CURRENCY: EUR
+  SETTLEMENT_CUTOFF_TIME: "17:00"
+  DOWNSTREAM_TIMEOUT_MS: "5000"

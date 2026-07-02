@@ -1,0 +1,26 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: payment-platform
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/example/devops-projects.git
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: payment-platform-dev
+  namespace: flux-system
+spec:
+  interval: 5m
+  timeout: 3m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: payment-platform
+  path: ./payment-platform-environment-setup/k8s/overlays/dev
+  targetNamespace: payment-platform-dev

@@ -1,0 +1,41 @@
+pipeline {
+  agent any
+
+  parameters {
+    string(name: 'NAMESPACE', defaultValue: 'demo-payments', description: 'Target Kubernetes namespace')
+    string(name: 'DEPLOYMENT', defaultValue: 'sample-api', description: 'Deployment to validate')
+  }
+
+  stages {
+    stage('Cluster Check') {
+      steps {
+        sh './devops-automation-toolkit/scripts/cluster_check.sh'
+      }
+    }
+
+    stage('Namespace Setup') {
+      steps {
+        sh './devops-automation-toolkit/scripts/namespace_setup.sh ${NAMESPACE} dev'
+      }
+    }
+
+    stage('Apply Sample Manifest') {
+      steps {
+        sh 'kubectl -n ${NAMESPACE} apply -f devops-automation-toolkit/k8s/sample-api.yaml'
+      }
+    }
+
+    stage('Validate Deployment') {
+      steps {
+        sh './devops-automation-toolkit/scripts/deployment_validation.sh ${NAMESPACE} ${DEPLOYMENT}'
+      }
+    }
+
+    stage('Collect Logs') {
+      steps {
+        sh './devops-automation-toolkit/scripts/log_collection.sh ${NAMESPACE} artifacts/logs'
+        archiveArtifacts artifacts: 'artifacts/logs/**', allowEmptyArchive: true
+      }
+    }
+  }
+}
