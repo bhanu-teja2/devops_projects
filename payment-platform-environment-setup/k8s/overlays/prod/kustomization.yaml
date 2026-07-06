@@ -1,0 +1,73 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payment-platform-prod
+resources:
+  - namespace.yaml
+  - ../../base
+patches:
+  - target:
+      kind: Deployment
+      name: payment-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: payment-api
+      spec:
+        replicas: 3
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: payment-api
+    patch: |-
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: payment-api
+      spec:
+        minReplicas: 3
+        maxReplicas: 10
+  - target:
+      kind: PodDisruptionBudget
+      name: payment-api
+    patch: |-
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: payment-api
+      spec:
+        minAvailable: 2
+  - target:
+      kind: ConfigMap
+      name: payment-api-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: payment-api-config
+      data:
+        APP_ENV: prod
+        LOG_LEVEL: warn
+        DOWNSTREAM_TIMEOUT_MS: "3000"
+  - target:
+      kind: Ingress
+      name: payment-api
+    patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: payment-api
+      spec:
+        rules:
+          - host: payment-api.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: payment-api
+                      port:
+                        name: http
+images:
+  - name: ghcr.io/example/payment-api
+    newTag: 0.1.0-prod

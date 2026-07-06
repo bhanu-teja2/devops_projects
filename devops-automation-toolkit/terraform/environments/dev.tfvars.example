@@ -1,0 +1,4 @@
+aws_region           = "eu-central-1"
+environment          = "dev"
+project_name         = "payment-platform"
+artifact_bucket_name = "example-payment-platform-dev-artifacts"

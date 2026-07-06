@@ -3,7 +3,13 @@ pipeline {
 
   environment {
     IMAGE_NAME = 'ghcr.io/example/payment-api'
-    K8S_NAMESPACE = 'payment-platform-dev'
+    TARGET_ENV = "${params.TARGET_ENV}"
+    K8S_NAMESPACE = "payment-platform-${params.TARGET_ENV}"
+  }
+
+  parameters {
+    choice(name: 'TARGET_ENV', choices: ['dev', 'sit', 'uat', 'prod'], description: 'Environment overlay to validate or deploy')
+    booleanParam(name: 'PROMOTE_GITOPS', defaultValue: false, description: 'Commit image tag change for FluxCD reconciliation')
   }
 
   stages {
@@ -13,15 +19,27 @@ pipeline {
       }
     }
 
+    stage('Lint Scripts') {
+      steps {
+        sh 'bash -n payment-platform-environment-setup/scripts/*.sh'
+      }
+    }
+
+    stage('Render Manifests') {
+      steps {
+        sh 'kubectl kustomize payment-platform-environment-setup/k8s/overlays/${TARGET_ENV} >/tmp/payment-platform-${TARGET_ENV}.yaml'
+      }
+    }
+
     stage('Build Image') {
       steps {
         sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
       }
     }
 
-    stage('Static Validation') {
+    stage('Image Scan') {
       steps {
-        sh 'kubectl kustomize payment-platform-environment-setup/k8s/overlays/dev >/tmp/payment-platform-rendered.yaml'
+        sh 'echo "Run Trivy/Grype scan here: ${IMAGE_NAME}:${BUILD_NUMBER}"'
       }
     }
 
@@ -32,8 +50,20 @@ pipeline {
     }
 
     stage('Deploy') {
+      when {
+        expression { return !params.PROMOTE_GITOPS }
+      }
       steps {
-        sh 'kubectl apply -k payment-platform-environment-setup/k8s/overlays/dev'
+        sh 'kubectl apply -k payment-platform-environment-setup/k8s/overlays/${TARGET_ENV}'
+      }
+    }
+
+    stage('Promote GitOps') {
+      when {
+        expression { return params.PROMOTE_GITOPS }
+      }
+      steps {
+        sh './payment-platform-environment-setup/ci/promote-image-tag.sh ${TARGET_ENV} ${BUILD_NUMBER}'
       }
     }
 
@@ -41,6 +71,12 @@ pipeline {
       steps {
         sh './payment-platform-environment-setup/scripts/post_deploy_checks.sh ${K8S_NAMESPACE} payment-api'
       }
+    }
+  }
+
+  post {
+    failure {
+      echo 'Deployment failed. Follow runbooks/rollback-runbook.md and runbooks/incident-triage-runbook.md.'
     }
   }
 }

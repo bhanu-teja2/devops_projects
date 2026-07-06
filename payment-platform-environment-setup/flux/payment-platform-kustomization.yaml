@@ -24,3 +24,51 @@ spec:
     name: payment-platform
   path: ./payment-platform-environment-setup/k8s/overlays/dev
   targetNamespace: payment-platform-dev
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: payment-platform-sit
+  namespace: flux-system
+spec:
+  interval: 5m
+  timeout: 3m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: payment-platform
+  path: ./payment-platform-environment-setup/k8s/overlays/sit
+  targetNamespace: payment-platform-sit
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: payment-platform-uat
+  namespace: flux-system
+spec:
+  interval: 5m
+  timeout: 3m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: payment-platform
+  path: ./payment-platform-environment-setup/k8s/overlays/uat
+  targetNamespace: payment-platform-uat
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: payment-platform-prod
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: payment-platform
+  path: ./payment-platform-environment-setup/k8s/overlays/prod
+  targetNamespace: payment-platform-prod

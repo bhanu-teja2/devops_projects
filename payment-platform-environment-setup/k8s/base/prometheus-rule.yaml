@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: payment-api-alerts
+  namespace: payment-platform-dev
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: payment-api.rules
+      rules:
+        - alert: PaymentApiHighErrorRate
+          expr: sum(rate(http_requests_total{app="payment-api",status=~"5.."}[5m])) / sum(rate(http_requests_total{app="payment-api"}[5m])) > 0.02
+          for: 10m
+          labels:
+            severity: warning
+            service: payment-api
+          annotations:
+            summary: Payment API 5xx rate is above 2 percent
+            description: Check recent deployments, downstream availability, and payment-api logs.
+        - alert: PaymentApiNoReadyPods
+          expr: kube_deployment_status_replicas_ready{deployment="payment-api"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            service: payment-api
+          annotations:
+            summary: Payment API has no ready pods
+            description: Rollout or runtime failure is blocking all ready replicas.

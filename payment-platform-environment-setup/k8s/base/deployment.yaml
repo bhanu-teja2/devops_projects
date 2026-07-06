@@ -17,6 +17,7 @@ spec:
         app.kubernetes.io/name: payment-api
         app.kubernetes.io/part-of: payment-platform
     spec:
+      serviceAccountName: payment-api
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -28,6 +29,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: metrics
+              containerPort: 9090
           envFrom:
             - configMapRef:
                 name: payment-api-config

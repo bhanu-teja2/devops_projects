@@ -10,6 +10,12 @@ variable "environment" {
   default     = "dev"
 }
 
+variable "project_name" {
+  description = "Project tag applied to created resources."
+  type        = string
+  default     = "payment-platform"
+}
+
 variable "artifact_bucket_name" {
   description = "Globally unique S3 bucket name for environment artifacts."
   type        = string

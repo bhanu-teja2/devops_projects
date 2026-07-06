@@ -1,0 +1,24 @@
+environments:
+  dev:
+    namespace: payment-platform-dev
+    approvalRequired: false
+    evidenceRetentionDays: 7
+  sit:
+    namespace: payment-platform-sit
+    approvalRequired: false
+    evidenceRetentionDays: 14
+  uat:
+    namespace: payment-platform-uat
+    approvalRequired: true
+    evidenceRetentionDays: 30
+  prod:
+    namespace: payment-platform-prod
+    approvalRequired: true
+    evidenceRetentionDays: 90
+
+controls:
+  requireReadinessProbe: true
+  requireLivenessProbe: true
+  requireResourceLimits: true
+  forbidPrivilegedContainers: true
+  requireNetworkPolicy: true
